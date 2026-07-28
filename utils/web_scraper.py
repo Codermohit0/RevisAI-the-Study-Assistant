@@ -14,5 +14,5 @@ def extract_text_from_url(url):
 
 
 if __name__ == "__main__":
-    result = extract_text_from_url("https://en.wikipedia.org/wiki/Machine_learning")
+    result = extract_text_from_url("https://www.health.harvard.edu/blog/can-men-hold-off-on-treating-recurring-prostate-cancer-202512193108")
     print(result)
