@@ -6,24 +6,32 @@ load_dotenv()
 MODEL_NAME ="openai/gpt-oss-20b"
 llm = ChatGroq(model=MODEL_NAME,api_key=os.getenv("GROQ_API_KEY"))
 
-def summarize_chunk (chunk):
+def summarize_chunk (chunk,length="medium"):
     try:
-        prompt = f"Summarize the following text in 3-4 bullet points for student revision:\n\n{chunk}"
+        if length == "short":
+
+            instruction = "1-2 bullet points , only core idea"
+        elif length =="detailed" :
+            instruction ="6-7 bullet points with same extra information"
+        else :
+            instruction = "3-4 bullet points "
+        prompt = f"Summarize the following text in {instruction} for student revision:\n\n{chunk}"
 
         response = llm.invoke(prompt)
         return response.content
     except Exception as ex:
             return f"[Error summarizing chunk: {str(ex)}]"
 
-def summarize_full_text (chunks):
+def summarize_full_text (chunks, length="medium"):
     summarires = []
 
     for chunk in chunks:
-         summary = summarize_chunk(chunk)
+         summary = summarize_chunk(chunk,length)
          summarires.append(summary)
 
     combined_summary = "\n".join(summarires)
-    return combined_summary
+    combined_summary = summarize_chunk(combined_summary,length)
+    return combined_summary     
 
 if __name__ == "__main__":
     from utils.pdf_extractor import extract_text_from_pdf
@@ -41,3 +49,13 @@ if __name__ == "__main__":
     full_summary = summarize_full_text(chunks[:5])
     print("\n--- Combined Summary (first 5 chunks) ---\n")
     print(full_summary)
+
+    print("\n--- Short Summary ---\n")
+    print(summarize_chunk(chunks[0], length="short"))
+    
+    print("\n--- Detailed Summary ---\n")
+    print(summarize_chunk(chunks[0], length="detailed"))
+    
+    print("\n---  medium Summary (Full Text, first 5 chunks) ---")
+    result = summarize_full_text(chunks[:5], length="medium")
+    print(result)
