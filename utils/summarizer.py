@@ -36,8 +36,19 @@ def summarize_full_text (chunks, length="medium"):
 if __name__ == "__main__":
     from utils.pdf_extractor import extract_text_from_pdf
     from utils.chunker import chunk_text
+   
+    from utils.web_scraper import extract_text_from_url
+    from utils.chunker import chunk_text
+    from utils.summarizer import summarize_full_text
+
+    url_data = extract_text_from_url("https://www.tableau.com/learn/articles/blogs-about-machine-learning-artificial-intelligence")
+    chunks = chunk_text(url_data["text"])
+    print("Total chunks from URL:", len(chunks))
+
+    summary = summarize_full_text(chunks, length="medium")
+    print(summary)
     
-    pdf_data = extract_text_from_pdf("data/research_paper.pdf")
+    """pdf_data = extract_text_from_pdf("data/research_paper.pdf")
     chunks = chunk_text(pdf_data["text"])
     
     print("Total chunks:", len(chunks))
@@ -58,4 +69,4 @@ if __name__ == "__main__":
     
     print("\n---  medium Summary (Full Text, first 5 chunks) ---")
     result = summarize_full_text(chunks[:5], length="medium")
-    print(result)
+    print(result)"""

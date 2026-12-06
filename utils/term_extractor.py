@@ -15,7 +15,7 @@ def extract_key_terms(text):
     for entity in entities :
         cleaned = entity.text.strip()
         if not number_pattern.match(cleaned):
-            # Remove trailing numbers from words like "learning1" -> "learning"
+        
             cleaned = trailing_digits.sub(r'\1', cleaned)
             key_term.append(cleaned)
 

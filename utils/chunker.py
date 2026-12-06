@@ -11,7 +11,7 @@ def chunk_text(text):
     return chunks
 
 if __name__ == "__main__":
-    pdf_data = extract_text_from_pdf("data/research_paper.pdf")
+    pdf_data = extract_text_from_pdf("data/Hands-On_Machine_Learning.pdf")
     result = chunk_text(pdf_data["text"])
     print("Number of chunks:", len(result))
     print("First chunk:", result[0])
