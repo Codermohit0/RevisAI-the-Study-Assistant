@@ -7,17 +7,53 @@ from langchain_core.messages import SystemMessage, HumanMessage
 
 load_dotenv()
 
+SKIP_MARKER = "SKIP"
+
 def get_llm(model_name: str = "openai/gpt-oss-20b") -> ChatGroq:
     api_key = os.getenv("GROQ_API_KEY")
     if not api_key:
         raise ValueError("GROQ_API_KEY environment variable is not set")
     return ChatGroq(model=model_name, api_key=api_key, temperature=0.3)
 
+# Size of each chunk summary (map step)
 LENGTH_INSTRUCTIONS = {
     "short": "3-4 structured bullet points covering key ideas and arguments",
     "medium": "5-7 detailed bullet points with explanatory context and examples",
     "detailed": "10-12 detailed bullet points with explanatory context and examples"
 }
+
+# Size of the final merged notes (reduce step)
+CONSOLIDATION_LENGTH = {
+    "short": "3-4 headings with 1-2 bullet points each",
+    "medium": "4-6 headings with 2-4 bullet points each",
+    "detailed": "6-8 headings with 3-5 bullet points each"
+}
+
+CHUNK_SYSTEM = """You are an academic study assistant. Summarize the text in {size_instruction} for student revision.
+
+Rules:
+- Keep only subject matter: concepts, definitions, methods, comparisons, examples and results.
+- Ignore everything about the document itself: preface, author, publisher, contact details, websites, social links, acknowledgements, reviewers, errata, copyright, table of contents, and how the book is organized or who it is for.
+- If the text contains only that kind of material and no subject matter, reply with exactly: SKIP
+- Use only information from the text. Do not invent facts or add outside knowledge.
+- Output only the bullet points, with no introduction."""
+
+CONSOLIDATION_SYSTEM = """You are an academic study assistant. You will receive partial summaries of one document, written chunk by chunk. Merge them into one set of revision notes.
+
+Rules:
+- Keep only subject matter: concepts, definitions, methods, comparisons and examples that help a student learn the topic.
+- Remove everything about the document itself: preface, author, publisher, contact details, websites and social links, acknowledgements, reviewers, errata, how the book is organized, who it is for.
+- Merge duplicates. If the same idea appears in several partial summaries, write it once.
+- Group related points under short headings (## Heading) in a logical order, with bullet points under each heading.
+- Use only information from the partial summaries. Do not add outside knowledge or invent facts.
+- Size: {size_instruction}
+- Output only the notes, with no introduction and no closing remarks."""
+
+
+def _is_rate_limit(error_text: str) -> bool:
+    text = str(error_text).lower()
+    return "429" in text or "rate_limit" in text
+
 
 def summarize_chunk(chunk: str, length: str = "medium", llm: Optional[ChatGroq] = None) -> dict:
     if not chunk.strip():
@@ -33,8 +69,34 @@ def summarize_chunk(chunk: str, length: str = "medium", llm: Optional[ChatGroq] 
             return {"summary": "", "error": str(e)}
 
     messages = [
-        SystemMessage(content=f"You are an academic study assistant. Summarize the text in {instruction} for student revision. Do not invent facts."),
+        SystemMessage(content=CHUNK_SYSTEM.format(size_instruction=instruction)),
         HumanMessage(content=chunk)
+    ]
+
+    try:
+        response = llm.invoke(messages)
+        summary = response.content.strip()
+        # Chunk had only boilerplate (preface, publisher, contact...), so drop it
+        if summary.upper().strip(" .") == SKIP_MARKER:
+            return {"summary": "", "error": None}
+        return {"summary": summary, "error": None}
+    except Exception as ex:
+        return {"summary": "", "error": f"LLM error:{str(ex)}"}
+
+
+def consolidate_summaries(combined: str, length: str = "medium", llm: Optional[ChatGroq] = None) -> dict:
+    length_clean = length.lower().strip()
+    size = CONSOLIDATION_LENGTH.get(length_clean, CONSOLIDATION_LENGTH["medium"])
+
+    if llm is None:
+        try:
+            llm = get_llm()
+        except Exception as e:
+            return {"summary": "", "error": str(e)}
+
+    messages = [
+        SystemMessage(content=CONSOLIDATION_SYSTEM.format(size_instruction=size)),
+        HumanMessage(content=combined)
     ]
 
     try:
@@ -42,6 +104,7 @@ def summarize_chunk(chunk: str, length: str = "medium", llm: Optional[ChatGroq] 
         return {"summary": response.content.strip(), "error": None}
     except Exception as ex:
         return {"summary": "", "error": f"LLM error:{str(ex)}"}
+
 
 def summarize_full_text(
     chunks: List[str],
@@ -72,9 +135,8 @@ def summarize_full_text(
                 pass
 
         if res["error"]:
-            err_str = str(res["error"])
             errors.append(f"Chunk{i+1}:{res['error']}")
-            if "429" in err_str or "rate_limit" in err_str.lower():
+            if _is_rate_limit(res["error"]):
                 return {
                     "summary": "",
                     "error": "Daily or per-minute API limit reached (429/rate_limit). Please try again later.",
@@ -84,27 +146,31 @@ def summarize_full_text(
             valid_summaries.append(res["summary"])
 
     if not valid_summaries:
-        return {"summary": "", "error": f"All chunk summarizations failed:{'; '.join(errors)}"}
+        if errors:
+            return {"summary": "", "error": f"All chunk summarizations failed:{'; '.join(errors)}"}
+        return {"summary": "", "error": "No study content found in this document."}
 
-    # Hierarchical consolidation
     combined = "\n\n".join(valid_summaries)
-    if len(valid_summaries) > 1:
-        time.sleep(6)
-        consolidation_res = summarize_chunk(combined, length=length, llm=llm)
-        if consolidation_res["error"]:
-            err_str = str(consolidation_res["error"])
-            if "429" in err_str or "rate_limit" in err_str.lower():
-                return {
-                    "summary": "",
-                    "error": "Daily or per-minute API limit reached (429/rate_limit). Please try again later.",
-                    "chunk_errors": errors if errors else [consolidation_res["error"]]
-                }
+
+    # Single summary: nothing to merge
+    if len(valid_summaries) == 1:
+        return {"summary": valid_summaries[0], "error": None, "chunk_errors": errors if errors else None}
+
+    # Merge all chunk summaries into one set of revision notes
+    time.sleep(6)
+    consolidation_res = consolidate_summaries(combined, length=length, llm=llm)
+    if consolidation_res["error"] and _is_rate_limit(consolidation_res["error"]):
         return {
-            "summary": consolidation_res["summary"] or combined,
-            "error": consolidation_res["error"],
-            "chunk_errors": errors if errors else None
+            "summary": "",
+            "error": "Daily or per-minute API limit reached (429/rate_limit). Please try again later.",
+            "chunk_errors": errors if errors else [consolidation_res["error"]]
         }
-    return {"summary": valid_summaries[0], "error": None, "chunk_errors": errors if errors else None}
+    return {
+        "summary": consolidation_res["summary"] or combined,
+        "error": consolidation_res["error"],
+        "chunk_errors": errors if errors else None
+    }
+
 
 if __name__ == "__main__":
     from utils.chunker import chunk_text
