@@ -10,8 +10,18 @@ def generate_quiz(text,num_questions=5):
     if num_questions > 10:
         num_questions = 10
 
-    prompt = f"""Generate {num_questions} multiple choice questions from the following text.
-        For each question, give 4 options (A, B, C, D) and mention the correct answer.
+    prompt = f"""You are a quiz writer for students revising a study document.
+        Generate {num_questions} multiple choice questions from the text below.
+
+        Rules:
+        - Ask only about the subject's concepts, definitions, methods and comparisons.
+        - Do NOT ask about the book or document itself: no questions about the preface, author, publisher, website, contact details or how the text is organized.
+        - Use only information that is in the text. Do not add outside knowledge.
+        - Each question must have exactly one correct option and three clearly wrong ones.
+        - Do NOT write "which is NOT..." or "all of the above" questions.
+        - Spread the correct answers across A, B, C and D. Do not always use the same letter.
+        - Output only the questions. No introduction, no explanation, no extra text.
+
         Format each question exactly like this:
 
         Q1: <question>
@@ -37,7 +47,9 @@ def parse_quiz(raw_text):
         if not block:
             continue
         lines = block.split('\n')
+        # Strip leading Q1: or Q1. etc from question text
         question = lines[0].strip()
+        question = re.sub(r'^Q\d+[\.\:]\s*', '', question)
         options = {}
         correct = None
         for line in lines[1:]:

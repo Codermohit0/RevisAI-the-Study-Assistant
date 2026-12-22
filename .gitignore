@@ -3,3 +3,7 @@ revisai_env/
 __pycache__/ 
 *.pyc
 data/
+test
+RevisAI_limitations_notion.html
+RevisAI_limitations.md
+utils/scale_test.py
