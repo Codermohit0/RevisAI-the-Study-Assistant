@@ -3,6 +3,6 @@ pdfplumber
 newspaper3k
 langchain
 langchain-groq
-spacy
+spaCy
 python-dotenv
 lxml_html_clean

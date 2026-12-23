@@ -6,6 +6,17 @@ from utils.summarizer import summarize_full_text
 from utils.term_extractor import extract_key_terms
 from utils.quiz_generator import generate_quiz, parse_quiz
 
+def friendly_error(error_text) -> str:
+    text = str(error_text)
+    low = text.lower()
+    if "not set" in low:
+        return "Enter your Groq API key in the sidebar."
+    if "invalid_api_key" in low or "401" in low:
+        return "Invalid API key. Check your Groq key in the sidebar."
+    if "429" in low or "rate_limit" in low:
+        return "API limit reached. Please try again later."
+    return text[:200]
+
 MAX_PAGES = 20
 
 st.set_page_config(
@@ -22,7 +33,7 @@ st.sidebar.header("Configuration")
 chunk_size = st.sidebar.slider("Chunk Size", min_value=500, max_value=8000, value=6000, step=100)
 chunk_overlap = st.sidebar.slider("Chunk Overlap", min_value=50, max_value=500, value=250, step=25)
 summary_length = st.sidebar.selectbox("Summary Length", options=["short", "medium", "detailed"], index=1)
-
+user_key = st.sidebar.text_input("Groq API key", type="password")
 # File upload
 uploaded_file = st.file_uploader("Upload a PDF file", type=["pdf"])
 
@@ -80,7 +91,9 @@ if uploaded_file is not None:
 
             with tab3:
                 st.subheader("AI Summary")
-                if st.button("Generate Summary"):
+                if st.session_state.get("summary"):
+                    st.info("Summary already generated.")
+                elif st.button("Generate Summary"):
                     progress_bar = st.progress(0.0)
 
                     def update_progress(done, total):
@@ -91,11 +104,12 @@ if uploaded_file is not None:
                         summary_res = summarize_full_text(
                             pipeline_result.get("chunks", []),
                             length=summary_length,
-                            progress_callback=update_progress
+                            progress_callback=update_progress,
+                            api_key=user_key
                         )
                         progress_bar.empty()
                         if summary_res.get("error"):
-                            st.error(f"Summary Error: {summary_res['error']}")
+                            st.error(friendly_error(summary_res['error']))
                         else:
                             st.session_state.summary = summary_res.get("summary")
                             st.session_state.chunk_errors = summary_res.get("chunk_errors")
@@ -104,7 +118,7 @@ if uploaded_file is not None:
                 if st.session_state.get("summary"):
                     if st.session_state.get("chunk_errors"):
                         first_err = st.session_state["chunk_errors"][0]
-                        st.warning(f"Some chunks failed to summarize and the summary is incomplete. First error: {first_err}")
+                        st.warning(friendly_error(first_err))
                     st.markdown(st.session_state.summary)
 
             with tab4:
@@ -132,21 +146,27 @@ if uploaded_file is not None:
                             st.info("No key terms found")
 
                 with col2:
-                    if st.button("Generate Quiz"):
+                    if st.session_state.get("quiz"):
+                        st.info("Quiz already generated.")
+                    elif st.button("Generate Quiz"):
                         if not st.session_state.get("summary"):
                             st.warning("Generate the summary first")
                         else:
                             with st.spinner("Generating quiz questions..."):
                                 try:
-                                    quiz_res = generate_quiz(st.session_state.summary)
+                                    quiz_res = generate_quiz(st.session_state.summary, api_key=user_key)
                                     if isinstance(quiz_res, dict) and quiz_res.get("error"):
-                                        st.error(f"Error generating quiz: {quiz_res['error']}")
+                                        st.error(friendly_error(quiz_res["error"]))
                                     else:
                                         st.session_state.quiz = quiz_res
                                         st.session_state.quiz_checked = False
                                         st.session_state.quiz_answers = {}
+                                        # Clear old radio keys quiz_q0, quiz_q1... from st.session_state
+                                        for key in list(st.session_state.keys()):
+                                            if key.startswith("quiz_q"):
+                                                del st.session_state[key]
                                 except Exception as e:
-                                    st.error(f"Error generating quiz: {e}")
+                                    st.error(friendly_error(e))
 
                     # Render quiz outside button block if present
                     if st.session_state.get("quiz") is not None:

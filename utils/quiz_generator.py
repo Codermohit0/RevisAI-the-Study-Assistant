@@ -1,12 +1,8 @@
-from langchain_groq import ChatGroq 
-from dotenv import load_dotenv
-import os 
+from utils.summarizer import get_llm
 
-load_dotenv()
-MODEL_NAME ="openai/gpt-oss-20b"
-llm = ChatGroq(model=MODEL_NAME,api_key=os.getenv("GROQ_API_KEY"))
 
-def generate_quiz(text,num_questions=5):
+def generate_quiz(text,num_questions=5,api_key=None):
+    llm = get_llm(api_key= api_key)
     if num_questions > 10:
         num_questions = 10
 

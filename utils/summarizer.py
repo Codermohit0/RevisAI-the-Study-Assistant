@@ -9,8 +9,8 @@ load_dotenv()
 
 SKIP_MARKER = "SKIP"
 
-def get_llm(model_name: str = "openai/gpt-oss-20b") -> ChatGroq:
-    api_key = os.getenv("GROQ_API_KEY")
+def get_llm(model_name: str = "openai/gpt-oss-20b", api_key: Optional[str] = None) -> ChatGroq:
+    api_key = api_key or os.getenv("GROQ_API_KEY")
     if not api_key:
         raise ValueError("GROQ_API_KEY environment variable is not set")
     return ChatGroq(model=model_name, api_key=api_key, temperature=0.3)
@@ -53,6 +53,11 @@ Rules:
 def _is_rate_limit(error_text: str) -> bool:
     text = str(error_text).lower()
     return "429" in text or "rate_limit" in text
+
+
+def _is_invalid_api_key(error_text: str) -> bool:
+    text = str(error_text).lower()
+    return "invalid_api_key" in text or "error code: 401" in text or "401" in text
 
 
 def summarize_chunk(chunk: str, length: str = "medium", llm: Optional[ChatGroq] = None) -> dict:
@@ -109,13 +114,14 @@ def consolidate_summaries(combined: str, length: str = "medium", llm: Optional[C
 def summarize_full_text(
     chunks: List[str],
     length: str = "medium",
-    progress_callback: Optional[Callable[[int, int], None]] = None
+    progress_callback: Optional[Callable[[int, int], None]] = None,
+    api_key: Optional[str] = None
 ) -> dict:
     if not chunks:
         return {"summary": "", "error": "No chunks provided"}
 
     try:
-        llm = get_llm()
+        llm = get_llm(api_key=api_key)
     except Exception as e:
         return {"summary": "", "error": str(e)}
 
@@ -140,6 +146,12 @@ def summarize_full_text(
                 return {
                     "summary": "",
                     "error": "Daily or per-minute API limit reached (429/rate_limit). Please try again later.",
+                    "chunk_errors": errors
+                }
+            if _is_invalid_api_key(res["error"]):
+                return {
+                    "summary": "",
+                    "error": res["error"],
                     "chunk_errors": errors
                 }
         elif res["summary"]:
