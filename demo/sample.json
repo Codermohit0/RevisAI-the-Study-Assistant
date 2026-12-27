@@ -1,0 +1,107 @@
+{
+  "source": "NIST Explainable AI Draft NISTIR8312 (1)-1-15.pdf",
+  "summary": "## Core Principles of Explainable AI\n- **Explanation** – Every output must be accompanied by a clear rationale that shows *why* the decision was made.  \n- **Meaningful** – The explanation must be understandable to the intended user; different stakeholders (developers, regulators, end‑users) require different levels of detail.  \n- **Explanation Accuracy** – The explanation must faithfully reflect the model’s internal reasoning; it is distinct from the model’s decision accuracy.  \n- **Knowledge Limits** – The system must explicitly state when it is uncertain or operating outside its intended scope, and refuse or flag such queries.\n\n## Types and Tailoring of Explanations\n- **Stakeholder‑specific categories**: user‑benefit, societal‑acceptance, regulatory & compliance, system‑development, owner‑benefit.  \n- **Tailored explanations** adapt to a user’s background, experience, and psychological traits, providing the appropriate level of detail.  \n- **Multiple variants** (high‑level summaries, detailed causal graphs, counterfactuals) together increase overall explainability.  \n- **Dynamic meaningfulness**: the required detail evolves as users gain experience with the system.\n\n## Evaluation and Metrics\n- **Human simulatability** measures whether users can predict the model’s output from the explanation.  \n- **Explanation accuracy** is quantified by comparing a surrogate or post‑hoc explanation to the original model’s predictions; this metric is still developing for non‑self‑explainable methods.  \n- **Decision accuracy** and **explanation accuracy** are separate metrics; a model can be correct yet provide an inaccurate explanation.  \n- Empirical frameworks exist to assess meaningfulness, but a gap remains between theoretical principles and concrete evaluation tools.\n\n## Algorithmic Approaches and Models\n- **Self‑explainable models** (decision trees, linear/logistic regression, rule lists/sets) provide both global and local explanations inherently.  \n- **Post‑hoc methods** (CAM, Grad‑CAM, surrogate models, counterfactuals) offer external interpretations; they may lack faithfulness to the original model.  \n- **Transparent (simulatability) vs post‑hoc interpretability** categories suit different stakeholder needs.  \n- **Optimized tree variants** (Optimal Classification Trees, Additive Trees) improve accuracy while preserving interpretability.  \n- **Probabilistic rule lists** (Bayesian Rule Lists) attach confidence intervals to deterministic rules, adding a statistical layer to explanations.\n\n## Regulatory, Trust, and Practical Contexts\n- **Legal drivers** such as FCRA and GDPR Article 13 require automated decisions to provide explanatory information.  \n- **Explainability is a pillar of trustworthiness**; absence of rationale can reduce user trust and slow adoption.  \n- **High‑stakes decisions** demand transparency; deep neural networks are often avoided in such contexts.  \n- **Time‑requirement vs detail trade‑off**: emergency alerts need minimal explanation, while audits and debugging require detailed, step‑by‑step explanations.  \n- **Baseline assessments** compare human‑generated explanations to AI explanations against the four principles, revealing systematic gaps and guiding future research.",
+  "key_terms": [
+    {
+      "term": "system",
+      "frequency": 40
+    },
+    {
+      "term": "explanation",
+      "frequency": 36
+    },
+    {
+      "term": "Explanations",
+      "frequency": 30
+    },
+    {
+      "term": "Explainable AI",
+      "frequency": 15
+    },
+    {
+      "term": "Decision",
+      "frequency": 15
+    },
+    {
+      "term": "output",
+      "frequency": 11
+    },
+    {
+      "term": "principles",
+      "frequency": 9
+    },
+    {
+      "term": "Principle",
+      "frequency": 9
+    },
+    {
+      "term": "Models",
+      "frequency": 9
+    },
+    {
+      "term": "example",
+      "frequency": 8
+    },
+    {
+      "term": "user",
+      "frequency": 8
+    },
+    {
+      "term": "users",
+      "frequency": 8
+    },
+    {
+      "term": "algorithms",
+      "frequency": 7
+    },
+    {
+      "term": "AI systems",
+      "frequency": 7
+    },
+    {
+      "term": "type",
+      "frequency": 7
+    },
+    {
+      "term": "Figure",
+      "frequency": 6
+    },
+    {
+      "term": "Systems",
+      "frequency": 6
+    },
+    {
+      "term": "Section",
+      "frequency": 6
+    },
+    {
+      "term": "et al",
+      "frequency": 6
+    },
+    {
+      "term": "Explanation Accuracy",
+      "frequency": 5
+    },
+    {
+      "term": "Rudin",
+      "frequency": 5
+    },
+    {
+      "term": "Technology",
+      "frequency": 5
+    },
+    {
+      "term": "information",
+      "frequency": 5
+    },
+    {
+      "term": "Our four principles",
+      "frequency": 5
+    },
+    {
+      "term": "level",
+      "frequency": 5
+    }
+  ],
+  "quiz": "Q1: Which principle requires that every output be accompanied by a clear rationale showing why the decision was made?  \nA) Explanation  \nB) Meaningful  \nC) Explanation accuracy  \nD) Knowledge limits  \nCorrect: A  \n\nQ2: Which type of explanation is specifically tailored to a user’s background, experience, and psychological traits?  \nA) Stakeholder‑specific categories  \nB) Tailored explanations  \nC) Multiple variants  \nD) Dynamic meaningfulness  \nCorrect: B  \n\nQ3: Which metric measures whether users can predict the model’s output from the explanation?  \nA) Decision accuracy  \nB) Explanation accuracy  \nC) Human simulatability  \nD) Empirical frameworks  \nCorrect: C  \n\nQ4: Which algorithmic approach provides both global and local explanations inherently?  \nA) Post‑hoc methods  \nB) Self‑explainable models  \nC) Transparent interpretability  \nD) Optimized tree variants  \nCorrect: B  \n\nQ5: Which regulatory requirement mandates that automated decisions provide explanatory information?  \nA) FCRA and GDPR Article 13  \nB) GDPR Article 5  \nC) FCRA only  \nD) None  \nCorrect: A"
+}
