@@ -1,6 +1,7 @@
 import streamlit as st
 import os
 import tempfile
+import json
 from utils.pipelinev2 import process_pdf_to_chunks
 from utils.summarizer import summarize_full_text
 from utils.term_extractor import extract_key_terms
@@ -37,7 +38,11 @@ user_key = st.sidebar.text_input("Groq API key", type="password")
 # File upload
 uploaded_file = st.file_uploader("Upload a PDF file", type=["pdf"])
 
+if st.button("Try the sample (no API key needed)"):
+    st.session_state.show_demo = True
+
 if uploaded_file is not None:
+    st.session_state.show_demo = False
     # Clear stored results if file or configuration changes
     file_config_key = (uploaded_file.name, uploaded_file.size, chunk_size, chunk_overlap, summary_length)
     if st.session_state.get("file_config") != file_config_key:
@@ -144,7 +149,7 @@ if uploaded_file is not None:
                             st.dataframe(df, use_container_width=True, hide_index=True)
                         else:
                             st.info("No key terms found")
-
+           
                 with col2:
                     if st.session_state.get("quiz"):
                         st.info("Quiz already generated.")
@@ -224,9 +229,40 @@ if uploaded_file is not None:
                                             del st.session_state[f"quiz_q{i}"]
                                     st.rerun()
 
+            if (st.session_state.get("summary")
+                    and st.session_state.get("key_terms")
+                    and st.session_state.get("quiz")):
+                if st.button("Save as sample (dev only)"):
+                    sample = {
+                        "source": uploaded_file.name,
+                        "summary": st.session_state.summary,
+                        "key_terms": st.session_state.key_terms,
+                        "quiz": st.session_state.quiz,
+                    }  
+                    os.makedirs("demo", exist_ok=True)
+                    with open("demo/sample.json", "w", encoding="utf-8") as f:
+                        json.dump(sample, f, indent=2, ensure_ascii=False)
+                    st.success("Saved demo/sample.json")
+            
+
     finally:
         # Clean up temporary file
         if os.path.exists(tmp_file_path):
             os.remove(tmp_file_path)
+elif st.session_state.get("show_demo"):
+    try:
+        with open("demo/sample.json", "r", encoding="utf-8") as f:
+            sample = json.load(f)
+        st.info(f"This is a pre-generated sample result for **{sample['source']}**. No API call is made.")
+        st.markdown(sample['summary'])
+        import pandas as pd
+        df = pd.DataFrame(sample['key_terms'])
+        df = df.rename(columns={"term": "Term", "frequency": "Frequency"})
+        st.dataframe(df, use_container_width=True, hide_index=True)
+        if st.button("Close sample"):
+            st.session_state.show_demo = False
+            st.rerun()
+    except Exception as e:
+        st.error(f"Could not load demo sample: {e}")
 else:
     st.info("Please upload a PDF file using the file uploader above to get started.")
