@@ -7,3 +7,5 @@ test
 RevisAI_limitations_notion.html
 RevisAI_limitations.md
 utils/scale_test.py
+*.pdf
+.streamlit/secrets.toml

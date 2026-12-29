@@ -1,0 +1,14 @@
+.env
+.streamlit/secrets.toml
+revisai_env/
+data/
+*.pdf
+.git
+.gitignore
+__pycache__/
+*.pyc
+.pytest_cache/
+RevisAI-doc/
+RevisAI_limitations*
+tests/
+utils/scale_test.py
